@@ -39,7 +39,8 @@ const fileConfig = loadConfig();
 
 // Configuration: env vars take precedence over config file
 const OH_API_URL = process.env.OH_API_URL || fileConfig.api_url || 'http://localhost:3000';
-const OH_API_KEY = process.env.OH_API_KEY || fileConfig.api_key;
+const keyPath = process.env.OH_API_KEY_FILE;
+const OH_API_KEY = keyPath ? readFileSync(keyPath, 'utf8').trim() : process.env.OH_API_KEY || fileConfig.api_key;
 
 if (!OH_API_KEY) {
   console.error('ERROR: OH API key not found.');
@@ -53,8 +54,11 @@ if (!OH_API_KEY) {
 async function ohFetch(path: string, options: RequestInit = {}): Promise<any> {
   const url = `${OH_API_URL}${path}`;
   const response = await fetch(url, {
+    redirect: 'error',
+    signal: AbortSignal.timeout(18000),
     ...options,
     headers: {
+      'User-Agent': 'OpenHorizons-MCP/0.4',
       'Authorization': `Bearer ${OH_API_KEY}`,
       'Content-Type': 'application/json',
       ...options.headers,
